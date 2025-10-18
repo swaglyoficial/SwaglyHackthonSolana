@@ -1,8 +1,8 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAccount } from 'wagmi'
+import { useAppKitAccount } from '@reown/appkit/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -32,13 +32,14 @@ interface Product {
 }
 
 /**
- * Página de Tienda SWAG
+ * PÃ¡gina de Tienda SWAG
  * Muestra productos exclusivos para canjear con tokens SWAG
  * Solo disponible para usuarios conectados
  */
 export default function ShopPage() {
   const router = useRouter()
-  const { address, isConnected } = useAccount()
+  const { address, isConnected, caipAddress } = useAppKitAccount()
+  const isSolanaAccount = caipAddress?.startsWith('solana:') ?? false
   const { balance, isLoading: isLoadingBalance, refetch } = useSwagBalance()
 
   // Estados para el flujo de compra
@@ -57,7 +58,7 @@ export default function ShopPage() {
     {
       id: 'sudadera',
       name: 'Sudadera Exclusiva SWAG',
-      description: 'Sudadera premium con diseño único del evento. Edición limitada.',
+      description: 'Sudadera premium con diseÃ±o Ãºnico del evento. EdiciÃ³n limitada.',
       price: 150,
       icon: <Shirt className="h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24" />,
       available: true,
@@ -73,16 +74,16 @@ export default function ShopPage() {
   ]
 
   /**
-   * Redirigir a home si no está conectado
+   * Redirigir a home si no estÃ¡ conectado
    */
   useEffect(() => {
-    if (!isConnected) {
+    if (!isConnected || !isSolanaAccount) {
       router.push('/')
     }
   }, [isConnected, router])
 
   /**
-   * Abrir diálogo de confirmación
+   * Abrir diÃ¡logo de confirmaciÃ³n
    */
   const handleBuyClick = (product: Product) => {
     setSelectedProduct(product)
@@ -118,13 +119,13 @@ export default function ShopPage() {
         throw new Error(data.error || 'Error al procesar la compra')
       }
 
-      // Mostrar mensaje de éxito
+      // Mostrar mensaje de Ã©xito
       setPurchaseStatus({
         type: 'success',
-        message: data.message || '¡Compra exitosa!',
+        message: data.message || 'Â¡Compra exitosa!',
       })
 
-      // Refrescar balance después de 2 segundos
+      // Refrescar balance despuÃ©s de 2 segundos
       setTimeout(() => {
         refetch()
       }, 2000)
@@ -140,7 +141,7 @@ export default function ShopPage() {
   }
 
   /**
-   * Cerrar diálogo
+   * Cerrar diÃ¡logo
    */
   const handleCloseDialog = () => {
     setShowConfirmDialog(false)
@@ -153,7 +154,7 @@ export default function ShopPage() {
    */
   const hasEnoughBalance = (price: number) => balance >= price
 
-  // Mostrar loader mientras verifica conexión
+  // Mostrar loader mientras verifica conexiÃ³n
   if (!isConnected || isLoadingBalance) {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black text-foreground">
@@ -229,7 +230,7 @@ export default function ShopPage() {
                     </Badge>
                   </div>
 
-                  {/* Botón de compra */}
+                  {/* BotÃ³n de compra */}
                   <div className="space-y-2">
                     {!enoughBalance && (
                       <div className="flex items-center gap-2 rounded-lg bg-red-500/10 p-2 text-xs text-red-200">
@@ -267,17 +268,17 @@ export default function ShopPage() {
           <CardContent className="flex items-start gap-3 p-4">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-cyan-400" />
             <div className="space-y-1">
-              <p className="text-sm font-medium text-cyan-100">Información importante</p>
+              <p className="text-sm font-medium text-cyan-100">InformaciÃ³n importante</p>
               <p className="text-xs text-cyan-200/70 sm:text-sm">
-                Los tokens SWAG se transferirán de tu wallet al realizar la compra. Asegúrate de tener
-                suficiente balance y gas para la transacción en Scroll Sepolia.
+                Los tokens SWAG se transferirÃ¡n de tu wallet al realizar la compra. AsegÃºrate de tener
+                suficiente balance y gas para la transacciÃ³n en Solana Devnet.
               </p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Diálogo de confirmación */}
+      {/* DiÃ¡logo de confirmaciÃ³n */}
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <DialogContent className="border-cyan-500/20 bg-black/95 backdrop-blur-xl">
           <DialogHeader>
@@ -285,7 +286,7 @@ export default function ShopPage() {
               {purchaseStatus.type ? 'Resultado de la compra' : 'Confirmar compra'}
             </DialogTitle>
             <DialogDescription className="text-cyan-200/70">
-              {purchaseStatus.type ? '' : 'Estás a punto de adquirir este producto'}
+              {purchaseStatus.type ? '' : 'EstÃ¡s a punto de adquirir este producto'}
             </DialogDescription>
           </DialogHeader>
 
@@ -327,7 +328,7 @@ export default function ShopPage() {
               </div>
 
               <div className="flex items-center justify-between text-sm">
-                <span className="text-cyan-200/70">Balance después</span>
+                <span className="text-cyan-200/70">Balance despuÃ©s</span>
                 <span className="font-medium text-white">
                   {(balance - selectedProduct.price).toFixed(1)} SWAG
                 </span>

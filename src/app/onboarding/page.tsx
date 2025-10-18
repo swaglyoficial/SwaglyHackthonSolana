@@ -1,8 +1,8 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAccount } from 'wagmi'
+import { useAppKitAccount } from '@reown/appkit/react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -29,13 +29,14 @@ interface Event {
 }
 
 /**
- * Página de onboarding
+ * PÃ¡gina de onboarding
  * Pide al usuario su nickname y que seleccione el evento al que asiste
  * Valida que el evento existe en la BD y crea el pasaporte digital
  */
 export default function OnboardingPage() {
   const router = useRouter()
-  const { address, isConnected } = useAccount()
+  const { address, isConnected, caipAddress } = useAppKitAccount()
+  const isSolanaAccount = caipAddress?.startsWith('solana:') ?? false
 
   // Estados del formulario
   const [nickname, setNickname] = useState('')
@@ -49,10 +50,10 @@ export default function OnboardingPage() {
   const [hasExistingNickname, setHasExistingNickname] = useState(false)
 
   /**
-   * Redirigir a home si no está conectado
+   * Redirigir a home si no estÃ¡ conectado
    */
   useEffect(() => {
-    if (!isConnected) {
+    if (!isConnected || !isSolanaAccount) {
       router.push('/')
     }
   }, [isConnected, router])
@@ -85,7 +86,7 @@ export default function OnboardingPage() {
               setHasExistingNickname(true) // Marcar que ya tiene un apodo registrado
             }
           }
-          // Si el usuario no existe (404), el nickname permanece vacío
+          // Si el usuario no existe (404), el nickname permanece vacÃ­o
         }
       } catch (err) {
         setError('Error al conectar con el servidor')
@@ -94,13 +95,13 @@ export default function OnboardingPage() {
       }
     }
 
-    if (isConnected) {
+    if (isConnected && isSolanaAccount) {
       fetchInitialData()
     }
   }, [isConnected, address])
 
   /**
-   * Maneja el envío del formulario
+   * Maneja el envÃ­o del formulario
    * Crea el usuario con nickname y el pasaporte para el evento seleccionado
    */
   const handleSubmit = async (e: React.FormEvent) => {
@@ -168,7 +169,7 @@ export default function OnboardingPage() {
   }
 
   // Mostrar loader mientras carga
-  if (!isConnected || isLoadingEvents) {
+  if (!isConnected || !isSolanaAccount || isLoadingEvents) {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black text-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
@@ -178,7 +179,7 @@ export default function OnboardingPage() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black text-foreground p-4 sm:p-6">
-      {/* Background effects - optimizados para móviles */}
+      {/* Background effects - optimizados para mÃ³viles */}
       <div className="pointer-events-none absolute inset-0">
         <div className="neon-grid absolute inset-0 opacity-10 sm:opacity-20" aria-hidden />
         <div className="absolute -left-10 top-20 h-48 w-48 rounded-full bg-cyan-400/20 blur-[100px] sm:-left-20 sm:top-32 sm:h-64 sm:w-64 sm:blur-[120px]" aria-hidden />
@@ -214,7 +215,7 @@ export default function OnboardingPage() {
               <Input
                 id="nickname"
                 type="text"
-                placeholder="Tu apodo único"
+                placeholder="Tu apodo Ãºnico"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
                 className="border-cyan-500/30 bg-black/50 text-white placeholder:text-cyan-200/40 focus:border-cyan-500/60 text-sm sm:text-base disabled:opacity-60 disabled:cursor-not-allowed"
@@ -223,7 +224,7 @@ export default function OnboardingPage() {
               />
               {hasExistingNickname && (
                 <p className="text-xs text-cyan-300/70 sm:text-sm">
-                  Tu apodo ya está registrado. Solo selecciona el evento.
+                  Tu apodo ya estÃ¡ registrado. Solo selecciona el evento.
                 </p>
               )}
             </div>

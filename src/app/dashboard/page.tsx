@@ -1,8 +1,8 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAccount } from 'wagmi'
+import { useAppKitAccount } from '@reown/appkit/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -56,16 +56,17 @@ interface User {
 }
 
 /**
- * Página de Dashboard
+ * PÃ¡gina de Dashboard
  * Muestra el pasaporte digital del usuario con:
- * - Información del evento
+ * - InformaciÃ³n del evento
  * - Actividades completadas y pendientes
  * - Barra de progreso
- * - Botón para escanear merch (frontend only)
+ * - BotÃ³n para escanear merch (frontend only)
  */
 export default function DashboardPage() {
   const router = useRouter()
-  const { address, isConnected } = useAccount()
+  const { address, isConnected, caipAddress } = useAppKitAccount()
+  const isSolanaAccount = caipAddress?.startsWith('solana:') ?? false
 
   // Estados
   const [user, setUser] = useState<User | null>(null)
@@ -75,20 +76,20 @@ export default function DashboardPage() {
   const [error, setError] = useState('')
 
   /**
-   * Redirigir a home si no está conectado
+   * Redirigir a home si no estÃ¡ conectado
    */
   useEffect(() => {
-    if (!isConnected) {
+    if (!isConnected || !isSolanaAccount) {
       router.push('/')
     }
   }, [isConnected, router])
 
   /**
-   * Función para cargar datos del usuario y sus pasaportes
-   * Reutilizable para recargar después de agregar pasaportes
+   * FunciÃ³n para cargar datos del usuario y sus pasaportes
+   * Reutilizable para recargar despuÃ©s de agregar pasaportes
    */
   const fetchUserData = async () => {
-    if (!address) return
+    if (!address || !isSolanaAccount) return
 
     setIsLoading(true)
     try {
@@ -131,7 +132,7 @@ export default function DashboardPage() {
   }, [isConnected, address, router])
 
   /**
-   * Actualizar pasaporte actual cuando cambia el índice
+   * Actualizar pasaporte actual cuando cambia el Ã­ndice
    */
   useEffect(() => {
     if (user?.passports && user.passports[currentPassportIndex]) {
@@ -187,7 +188,7 @@ export default function DashboardPage() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-black text-foreground pb-20">
-      {/* Background effects - optimizados para móviles */}
+      {/* Background effects - optimizados para mÃ³viles */}
       <div className="pointer-events-none absolute inset-0">
         <div className="neon-grid absolute inset-0 opacity-10 sm:opacity-20" aria-hidden />
         <div className="absolute -left-10 top-20 h-48 w-48 rounded-full bg-cyan-400/20 blur-[100px] sm:-left-20 sm:top-32 sm:h-64 sm:w-64 sm:blur-[120px]" aria-hidden />
@@ -209,7 +210,7 @@ export default function DashboardPage() {
           <ConnectButton />
         </div>
 
-        {/* Botón agregar pasaporte y selector de pasaportes */}
+        {/* BotÃ³n agregar pasaporte y selector de pasaportes */}
         {user && (
           <div className="mb-4 space-y-3 sm:mb-6">
             {/* Agregar pasaporte */}
@@ -223,7 +224,7 @@ export default function DashboardPage() {
               />
             </div>
 
-            {/* Selector de pasaportes si hay más de uno */}
+            {/* Selector de pasaportes si hay mÃ¡s de uno */}
             {user.passports.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-2">
                 {user.passports.map((passport, index) => (
@@ -246,7 +247,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Passport Card - optimizado para móviles */}
+        {/* Passport Card - optimizado para mÃ³viles */}
         <Card className="mb-4 border-cyan-500/20 bg-black/40 backdrop-blur-xl sm:mb-6">
           <CardHeader className="p-4 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -298,7 +299,7 @@ export default function DashboardPage() {
 
             <Separator className="bg-cyan-500/20" />
 
-            {/* Activities Section - diseño simplificado */}
+            {/* Activities Section - diseÃ±o simplificado */}
             <div className="space-y-3">
               {/* Todas las actividades en una lista */}
               <div className="space-y-2">

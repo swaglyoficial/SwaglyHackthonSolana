@@ -1,47 +1,83 @@
-import { useReadContract, useAccount } from 'wagmi'
-import { formatUnits } from 'viem'
+﻿import { useAppKitAccount } from "@reown/appkit/react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { Connection, PublicKey } from "@solana/web3.js"
+import { getAssociatedTokenAddress } from "@solana/spl-token"
+import {
+  SOLANA_COMMITMENT,
+  SOLANA_RPC_ENDPOINT,
+  SWAG_TOKEN_DECIMALS,
+  SWAG_TOKEN_MINT,
+  SWAG_TOKEN_PROGRAM_ID,
+} from "@/lib/solana-client"
 
-/**
- * Hook para obtener el balance de tokens SWAG del usuario conectado
- * Lee el balance del contrato ERC20 en Scroll Sepolia
- */
+interface BalanceState {
+  balance: number
+  isLoading: boolean
+  isError: boolean
+}
 
-const SWAG_TOKEN_ADDRESS = '0x05668BC3Fb05c2894988142a0b730149122192eB' as const
-const SCROLL_SEPOLIA_CHAIN_ID = 534351
-
-// ABI simplificado para balanceOf
-const ERC20_ABI = [
-  {
-    name: 'balanceOf',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'account', type: 'address' }],
-    outputs: [{ name: 'balance', type: 'uint256' }],
-  },
-] as const
+const INITIAL_STATE: BalanceState = {
+  balance: 0,
+  isLoading: false,
+  isError: false,
+}
 
 export function useSwagBalance() {
-  const { address } = useAccount()
+  const { address, caipAddress, isConnected } = useAppKitAccount()
+  const [state, setState] = useState<BalanceState>(INITIAL_STATE)
 
-  const { data, isError, isLoading, refetch } = useReadContract({
-    address: SWAG_TOKEN_ADDRESS,
-    abi: ERC20_ABI,
-    functionName: 'balanceOf',
-    args: address ? [address] : undefined,
-    chainId: SCROLL_SEPOLIA_CHAIN_ID,
-    query: {
-      enabled: !!address, // Solo ejecutar si hay una dirección conectada
-      refetchInterval: 10000, // Refrescar cada 10 segundos
-    },
-  })
+  const isSolanaAccount = useMemo(
+    () => Boolean(caipAddress?.startsWith("solana:")),
+    [caipAddress],
+  )
 
-  // Convertir balance de wei a tokens (18 decimales)
-  const balance = data ? parseFloat(formatUnits(data, 18)) : 0
+  const fetchBalance = useCallback(async () => {
+    if (!address || !isConnected || !isSolanaAccount) {
+      setState(prev => ({ ...prev, balance: 0 }))
+      return
+    }
+
+    const connection = new Connection(SOLANA_RPC_ENDPOINT, SOLANA_COMMITMENT)
+
+    try {
+      setState(prev => ({ ...prev, isLoading: true, isError: false }))
+
+      const owner = new PublicKey(address)
+      const ata = await getAssociatedTokenAddress(
+        SWAG_TOKEN_MINT,
+        owner,
+        true,
+        SWAG_TOKEN_PROGRAM_ID,
+      )
+
+      const accountInfo = await connection.getTokenAccountBalance(ata, SOLANA_COMMITMENT)
+      const rawAmount = accountInfo.value?.amount ?? "0"
+      const decimals = accountInfo.value?.decimals ?? SWAG_TOKEN_DECIMALS
+      const divisor = 10 ** decimals
+      const balance = Number(rawAmount) / divisor
+
+      setState({ balance, isLoading: false, isError: false })
+    } catch (error) {
+      // Si el ATA no existe, es equivalente a balance 0
+      if (error instanceof Error && (error.message.includes("does not exist") || error.message.includes("could not find account"))) {
+        setState({ balance: 0, isLoading: false, isError: false })
+        return
+      }
+
+      console.error("Error al leer balance en Solana:", error)
+      setState({ balance: 0, isLoading: false, isError: true })
+    }
+  }, [address, isConnected, isSolanaAccount])
+
+  useEffect(() => {
+    fetchBalance()
+  }, [fetchBalance])
 
   return {
-    balance,
-    isLoading,
-    isError,
-    refetch,
+    balance: state.balance,
+    isLoading: state.isLoading,
+    isError: state.isError,
+    refetch: fetchBalance,
+    isSolanaAccount,
   }
 }

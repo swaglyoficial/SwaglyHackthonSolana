@@ -1,80 +1,45 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+﻿import { NextRequest, NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
 
 /**
  * POST /api/scans
- * Escanear merch - Verificar NFC, crear scan y dar tokens
- *
- * Este endpoint maneja el flujo completo de escaneo de merch:
- * 1. Valida los datos de entrada
- * 2. Verifica que el NFC no haya sido escaneado antes
- * 3. Registra el escaneo en la base de datos
- * 4. Actualiza el progreso del pasaporte del usuario
- * 5. Llama al smart contract para dar tokens al usuario
- *
- * Body:
- * {
- *   "userId": "uuid",
- *   "nfcId": "uuid",
- *   "walletAddress": "0x..."
- * }
+ * Escanear merch - Verificar NFC, crear scan y mintear tokens en Solana
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { userId, nfcId, walletAddress } = body
 
-    // ========================================
-    // PASO 1: Validación de datos de entrada
-    // ========================================
     if (!userId || !nfcId || !walletAddress) {
       return NextResponse.json(
-        { error: 'userId, nfcId y walletAddress son requeridos' },
+        { error: "userId, nfcId y walletAddress son requeridos" },
         { status: 400 }
       )
     }
 
-    // ========================================
-    // PASO 2: Verificar que el NFC no haya sido escaneado
-    // ========================================
-    // Verificamos si el NFC ya fue escaneado por CUALQUIER usuario
-    // (no solo el usuario actual). Esto previene reutilización de merch.
     const existingScan = await prisma.scan.findFirst({
-      where: {
-        nfcId,
-      },
+      where: { nfcId },
     })
 
     if (existingScan) {
       return NextResponse.json(
-        { error: 'Esta merch ya fue escaneada' },
+        { error: "Esta merch ya fue escaneada" },
         { status: 400 }
       )
     }
 
-    // ========================================
-    // PASO 3: Obtener información del NFC y la actividad
-    // ========================================
-    // Obtenemos el NFC con su actividad relacionada para saber
-    // cuántos tokens dar y a qué actividad pertenece
     const nfc = await prisma.nFC.findUnique({
       where: { id: nfcId },
-      include: {
-        activity: true, // Incluye info de la actividad (tokens, nombre, etc)
-      },
+      include: { activity: true },
     })
 
     if (!nfc) {
       return NextResponse.json(
-        { error: 'NFC no encontrado' },
+        { error: "NFC no encontrado" },
         { status: 404 }
       )
     }
 
-    // ========================================
-    // PASO 4: Registrar el escaneo en la base de datos
-    // ========================================
-    // Creamos el registro del scan
     const scan = await prisma.scan.create({
       data: {
         userId,
@@ -83,13 +48,11 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Actualizamos el status del NFC a 'scanned' para que no se pueda volver a usar
     await prisma.nFC.update({
       where: { id: nfcId },
-      data: { status: 'scanned' },
+      data: { status: "scanned" },
     })
 
-    // Buscamos el pasaporte del usuario para el evento relacionado con el NFC
     const passport = await prisma.passport.findFirst({
       where: {
         userId,
@@ -97,9 +60,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    // Si el usuario tiene un pasaporte para este evento, actualizamos su progreso
     if (passport) {
-      // Marcamos la actividad como completada en el pasaporte
       await prisma.passportActivity.update({
         where: {
           passportId_activityId: {
@@ -107,57 +68,39 @@ export async function POST(request: NextRequest) {
             activityId: nfc.activityId,
           },
         },
-        data: {
-          status: 'completed',
-        },
+        data: { status: "completed" },
       })
 
-      // Recalculamos el progreso del pasaporte (% de actividades completadas)
       const allActivities = await prisma.passportActivity.findMany({
         where: { passportId: passport.id },
       })
-      const completedCount = allActivities.filter(a => a.status === 'completed').length
+      const completedCount = allActivities.filter(activity => activity.status === "completed").length
       const progress = Math.round((completedCount / allActivities.length) * 100)
 
-      // Actualizamos el progreso en la base de datos
       await prisma.passport.update({
         where: { id: passport.id },
         data: { progress },
       })
     }
 
-    // ========================================
-    // PASO 5: Reclamar tokens automáticamente desde el backend
-    // ========================================
-    // El escaneo se registró exitosamente en la BD
-    // Ahora llamamos a la API de claim-tokens para enviar los tokens automáticamente
-    // El usuario NO necesita firmar ninguna transacción
+    console.log("====================================")
+    console.log("? SCAN REGISTRADO EN BASE DE DATOS")
+    console.log("====================================")
+    console.log("?? Usuario:", userId)
+    console.log("?? Wallet:", walletAddress)
+    console.log("??? Actividad:", nfc.activity.name)
+    console.log("?? Tokens:", nfc.activity.numOfTokens)
+    console.log("====================================")
 
-    console.log('====================================')
-    console.log('✅ SCAN VALIDADO Y REGISTRADO')
-    console.log('====================================')
-    console.log('Wallet Address:', walletAddress)
-    console.log('Cantidad de Tokens:', nfc.activity.numOfTokens)
-    console.log('Activity ID:', nfc.activityId)
-    console.log('Activity Name:', nfc.activity.name)
-    console.log('NFC ID:', nfcId)
-    console.log('Enviando tokens automáticamente desde el backend...')
-    console.log('====================================')
-
-    // Llamar a la API de claim-tokens para enviar los tokens desde el backend
-    // Esto usa la API de Thirdweb para ejecutar la transacción gasless
     try {
-      // Construir la URL base correctamente para desarrollo y producción
-      const protocol = request.headers.get('x-forwarded-proto') || 'http'
-      const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || 'localhost:3000'
+      const protocol = request.headers.get("x-forwarded-proto") || "http"
+      const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "localhost:3000"
       const baseUrl = `${protocol}://${host}`
 
-      console.log('📡 Llamando a claim-tokens API:', `${baseUrl}/api/claim-tokens`)
-
       const claimResponse = await fetch(`${baseUrl}/api/claim-tokens`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           receiverAddress: walletAddress,
@@ -168,15 +111,14 @@ export async function POST(request: NextRequest) {
 
       const claimData = await claimResponse.json()
 
-      // Si el claim falla, devolver error pero mantener el scan registrado
-      if (!claimResponse.ok) {
-        console.error('❌ Error al enviar tokens:', claimData)
+      if (!claimResponse.ok || !claimData.success) {
+        console.error("? Error al mintear tokens en Solana:", claimData)
         return NextResponse.json(
           {
             success: false,
-            error: 'Scan registrado pero error al enviar tokens',
-            details: claimData.error || 'Error desconocido al enviar tokens',
-            scan, // Devolvemos el scan de todas formas (está registrado en BD)
+            error: "Scan registrado pero error al enviar tokens",
+            details: claimData.error || "Error desconocido al enviar tokens",
+            scan,
             scanData: {
               walletAddress,
               tokens: nfc.activity.numOfTokens,
@@ -185,44 +127,39 @@ export async function POST(request: NextRequest) {
               nfcId,
             },
           },
-          { status: 500 }
+          { status: 500 },
         )
       }
 
-      // ========================================
-      // PASO 6: Tokens enviados exitosamente
-      // ========================================
-      console.log('====================================')
-      console.log('🎉 TOKENS ENVIADOS EXITOSAMENTE')
-      console.log('====================================')
-      console.log('🎫 Tokens:', nfc.activity.numOfTokens)
-      console.log('👤 Receptor:', walletAddress)
-      console.log('🔗 Transaction Hash:', claimData.data?.transactionHash || 'N/A')
-      console.log('====================================')
+      console.log("====================================")
+      console.log("?? TOKENS ENVIADOS - SOLANA DEVNET")
+      console.log("====================================")
+      console.log("?? Tokens:", nfc.activity.numOfTokens)
+      console.log("?? Receptor:", walletAddress)
+      console.log("?? Signature:", claimData.data?.signature ?? "N/A")
+      console.log("====================================")
 
-      // Respuesta exitosa: scan registrado y tokens enviados
       return NextResponse.json({
         success: true,
-        message: `Merch escaneada exitosamente. ${nfc.activity.numOfTokens} tokens enviados a tu wallet.`,
+        message: `Merch escaneada exitosamente. ${nfc.activity.numOfTokens} tokens enviados a tu wallet en Solana.`,
         scan,
-        claimResult: claimData.data, // Datos de la transacción de tokens
+        claimResult: claimData.data,
         scanData: {
           walletAddress,
           tokens: nfc.activity.numOfTokens,
           activityId: nfc.activityId,
           activityName: nfc.activity.name,
           nfcId,
-          transactionHash: claimData.data?.transactionHash,
+          signature: claimData.data?.signature,
         },
       })
     } catch (claimError) {
-      // Si hay un error de red o inesperado al llamar a claim-tokens
-      console.error('❌ Error inesperado al enviar tokens:', claimError)
+      console.error("? Error inesperado al enviar tokens en Solana:", claimError)
       return NextResponse.json(
         {
           success: false,
-          error: 'Scan registrado pero error al enviar tokens',
-          details: claimError instanceof Error ? claimError.message : 'Error desconocido',
+          error: "Scan registrado pero error al enviar tokens",
+          details: claimError instanceof Error ? claimError.message : "Error desconocido",
           scan,
           scanData: {
             walletAddress,
@@ -232,14 +169,14 @@ export async function POST(request: NextRequest) {
             nfcId,
           },
         },
-        { status: 500 }
+        { status: 500 },
       )
     }
   } catch (error) {
-    console.error('Error al escanear merch:', error)
+    console.error("Error al escanear merch:", error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
-      { status: 500 }
+      { error: "Error interno del servidor" },
+      { status: 500 },
     )
   }
 }
@@ -251,11 +188,11 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('userId')
+    const userId = searchParams.get("userId")
 
     if (!userId) {
       return NextResponse.json(
-        { error: 'userId es requerido' },
+        { error: "userId es requerido" },
         { status: 400 }
       )
     }
@@ -270,15 +207,15 @@ export async function GET(request: NextRequest) {
           },
         },
       },
-      orderBy: { timestamp: 'desc' },
+      orderBy: { timestamp: "desc" },
     })
 
     return NextResponse.json({ scans })
   } catch (error) {
-    console.error('Error al obtener scans:', error)
+    console.error("Error al obtener scans:", error)
     return NextResponse.json(
-      { error: 'Error interno del servidor' },
-      { status: 500 }
+      { error: "Error interno del servidor" },
+      { status: 500 },
     )
   }
 }

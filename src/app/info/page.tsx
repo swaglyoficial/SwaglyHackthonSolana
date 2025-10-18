@@ -1,8 +1,8 @@
-'use client'
+﻿'use client'
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAccount } from 'wagmi'
+import { useAppKitAccount } from '@reown/appkit/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ConnectButton } from '@/components/connect-button'
@@ -10,24 +10,25 @@ import { BottomNavigation } from '@/components/bottom-navigation'
 import { User, Loader2, HelpCircle, Mail } from 'lucide-react'
 
 /**
- * Página de Información
- * Explica cómo funciona Swagly y proporciona un botón de soporte
+ * PÃ¡gina de InformaciÃ³n
+ * Explica cÃ³mo funciona Swagly y proporciona un botÃ³n de soporte
  */
 export default function InfoPage() {
   const router = useRouter()
-  const { address, isConnected } = useAccount()
+  const { address, isConnected, caipAddress } = useAppKitAccount()
+  const isSolanaAccount = caipAddress?.startsWith('solana:') ?? false
 
   /**
-   * Redirigir a home si no está conectado
+   * Redirigir a home si no estÃ¡ conectado
    */
   useEffect(() => {
-    if (!isConnected) {
+    if (!isConnected || !isSolanaAccount) {
       router.push('/')
     }
   }, [isConnected, router])
 
-  // Mostrar loader mientras verifica conexión
-  if (!isConnected) {
+  // Mostrar loader mientras verifica conexiÃ³n
+  if (!isConnected || !isSolanaAccount) {
     return (
       <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black text-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
@@ -59,10 +60,10 @@ export default function InfoPage() {
           <ConnectButton />
         </div>
 
-        {/* Título principal */}
+        {/* TÃ­tulo principal */}
         <div className="mb-6 text-center">
           <h1 className="mb-2 text-2xl font-bold text-white sm:mb-3 sm:text-3xl">
-            ¿Cómo funciona Swagly?
+            Â¿CÃ³mo funciona Swagly?
           </h1>
         </div>
 
@@ -98,7 +99,7 @@ export default function InfoPage() {
                       Escanea actividades
                     </h3>
                     <p className="text-xs text-cyan-200/70 sm:text-sm">
-                      Completa actividades en el evento y escanea los tags NFC o códigos QR de la merch
+                      Completa actividades en el evento y escanea los tags NFC o cÃ³digos QR de la merch
                     </p>
                   </div>
                 </div>
@@ -126,7 +127,7 @@ export default function InfoPage() {
                       Canjea por merch
                     </h3>
                     <p className="text-xs text-cyan-200/70 sm:text-sm">
-                      Usa tus tokens para obtener merch exclusiva y NFTs únicos del evento
+                      Usa tus tokens para obtener merch exclusiva y NFTs Ãºnicos del evento
                     </p>
                   </div>
                 </div>
@@ -135,13 +136,13 @@ export default function InfoPage() {
           </CardContent>
         </Card>
 
-        {/* Botón de soporte */}
+        {/* BotÃ³n de soporte */}
         <div className="flex justify-center">
           <Button
             size="lg"
             className="w-full border border-cyan-500/60 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30 sm:w-auto"
             onClick={() => {
-              // Aquí puedes agregar la lógica para abrir un modal de soporte o redirigir a un formulario
+              // AquÃ­ puedes agregar la lÃ³gica para abrir un modal de soporte o redirigir a un formulario
               window.open('mailto:soporte@swagly.io', '_blank')
             }}
           >

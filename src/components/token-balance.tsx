@@ -1,20 +1,27 @@
-'use client'
+﻿'use client'
 
 import { Badge } from '@/components/ui/badge'
-import { Wallet, Loader2 } from 'lucide-react'
+import { Wallet, Loader2, AlertTriangle } from 'lucide-react'
 import { useSwagBalance } from '@/hooks/useSwagBalance'
 
 interface TokenBalanceProps {
   className?: string
 }
 
-/**
- * TokenBalance - Componente para mostrar el balance de tokens SWAG del usuario conectado
- * Lee el balance directamente de la blockchain usando el hook useSwagBalance
- * @param className - Clases CSS adicionales
- */
 export function TokenBalance({ className = '' }: TokenBalanceProps) {
-  const { balance, isLoading } = useSwagBalance()
+  const { balance, isLoading, isError, isSolanaAccount } = useSwagBalance()
+
+  if (!isSolanaAccount) {
+    return (
+      <Badge
+        variant="outline"
+        className={`inline-flex items-center gap-1.5 border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-amber-100 ${className}`}
+      >
+        <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <span className="text-sm font-bold sm:text-base">Conecta tu wallet de Solana</span>
+      </Badge>
+    )
+  }
 
   return (
     <Badge
@@ -24,16 +31,17 @@ export function TokenBalance({ className = '' }: TokenBalanceProps) {
       {isLoading ? (
         <>
           <Loader2 className="h-3.5 w-3.5 animate-spin sm:h-4 sm:w-4" />
-          <span className="text-sm font-bold sm:text-base">
-            Cargando...
-          </span>
+          <span className="text-sm font-bold sm:text-base">Cargando...</span>
+        </>
+      ) : isError ? (
+        <>
+          <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span className="text-sm font-bold sm:text-base">Balance no disponible</span>
         </>
       ) : (
         <>
           <Wallet className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span className="text-sm font-bold sm:text-base">
-            {balance.toFixed(1)} SWAG
-          </span>
+          <span className="text-sm font-bold sm:text-base">{balance.toFixed(2)} SWG</span>
         </>
       )}
     </Badge>

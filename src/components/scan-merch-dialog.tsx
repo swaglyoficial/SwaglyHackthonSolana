@@ -55,7 +55,7 @@ export function ScanMerchDialog({
   const [isProcessing, setIsProcessing] = useState(false)    // Indicador de procesamiento del scan
   const [error, setError] = useState('')                     // Mensaje de error si algo falla
   const [success, setSuccess] = useState(false)              // Indicador de éxito
-  const [transactionHash, setTransactionHash] = useState('') // Hash de la transacción de tokens
+  const [transactionSignature, setTransactionSignature] = useState('') // Hash de la transacción de tokens
   const [activityInfo, setActivityInfo] = useState<{name: string, tokens: number} | null>(null) // Info de la actividad escaneada
 
   /**
@@ -84,7 +84,7 @@ export function ScanMerchDialog({
     setIsProcessing(true)
     setError('')
     setSuccess(false)
-    setTransactionHash('')
+    setTransactionSignature('')
     setActivityInfo(null)
 
     try {
@@ -142,7 +142,7 @@ export function ScanMerchDialog({
       console.log('🎉 ¡Escaneo exitoso! Tokens enviados.')
 
       setSuccess(true)
-      setTransactionHash(scanData.scanData?.transactionHash || '')
+      setTransactionSignature(scanData.scanData?.transactionSignature || '')
 
       // Esperar 2.5 segundos para que el usuario vea el mensaje de éxito
       setTimeout(() => {
@@ -176,7 +176,7 @@ export function ScanMerchDialog({
     setOpen(false)
     setError('')
     setSuccess(false)
-    setTransactionHash('')
+    setTransactionSignature('')
     setActivityInfo(null)
     setIsProcessing(false)
   }
@@ -265,19 +265,19 @@ export function ScanMerchDialog({
           )}
 
           {/* Hash de la transacción (si está disponible) */}
-          {transactionHash && (
+          {transactionSignature && (
             <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-2.5 sm:p-3">
               <p className="text-[11px] text-cyan-200/60 sm:text-xs">Hash de transacción:</p>
               <p className="mt-1 break-all font-mono text-[10px] text-cyan-200 sm:text-xs">
-                {transactionHash}
+                {transactionSignature}
               </p>
               <a
-                href={`https://sepolia.scrollscan.com/tx/${transactionHash}`}
+                href={`https://explorer.solana.com/tx/${transactionSignature}?cluster=devnet`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-2 inline-block text-[11px] text-cyan-400 underline hover:text-cyan-300 sm:text-xs"
               >
-                Ver en el explorador de bloques →
+                Ver en Solana Explorer ?
               </a>
             </div>
           )}
@@ -312,3 +312,4 @@ export function ScanMerchDialog({
     </Dialog>
   )
 }
+
