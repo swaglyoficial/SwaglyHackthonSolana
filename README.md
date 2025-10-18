@@ -193,3 +193,16 @@ solana config set --url https://api.mainnet-beta.solana.com
 https://explorer.solana.com/address/mntrJeiyBF2FhaHUKSm3sHYucLAzMkCJYceN5XoqGBU?cluster=devnet
 # Se manda la dirección del programa y las transacciones que se hicierón en ella. "mntrJeiyBF2FhaHUKSm3sHYucLAzMkCJYceN5XoqGBU"
 ```
+##  Modificación de las variables de entorno para la aplicación
+```bash
+NEXT_PUBLIC_PROJECT_ID=IDREOWN
+DATABASE_URL="DIRECCIONDATABASE"
+DIRECT_URL="DIRECCIONDATABASEURL"
+NEXT_PUBLIC_APP_URL=URLDETUAPPENPRODUCCION
+NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_SOLANA_TOKEN_MINT=IDDETUPROGRAMA(TOKEN DE LA WALLET DEL TOKEN GENERADO)
+NEXT_PUBLIC_SOLANA_TOKEN_DECIMALS=9
+SOLANA_TOKEN_PROGRAM_ID=TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb
+SOLANA_MINT_AUTHORITY_SECRET=LALLAVESECRETACONFIGURADA
+```
+
